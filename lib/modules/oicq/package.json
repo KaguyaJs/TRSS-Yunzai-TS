@@ -1,0 +1,6 @@
+{
+  "name": "oicq",
+  "type": "module",
+  "types": "../../../dist/lib/modules/oicq/index.d.ts",
+  "main": "index.js"
+}

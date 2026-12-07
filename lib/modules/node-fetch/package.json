@@ -1,0 +1,6 @@
+{
+  "name": "node-fetch",
+  "type": "module",
+  "types": "../../../dist/lib/modules/node-fetch/index.d.ts",
+  "main": "index.js"
+}

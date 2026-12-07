@@ -1,0 +1,6 @@
+{
+  "name": "lodash",
+  "type": "module",
+  "types": "../../../dist/lib/modules/lodash/index.d.ts",
+  "main": "index.js"
+}
