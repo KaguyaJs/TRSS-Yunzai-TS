@@ -1,5 +1,6 @@
 {
   "name": "moment",
   "type": "module",
+  "types": "../../../dist/lib/modules/moment/index.d.ts",
   "main": "index.js"
 }

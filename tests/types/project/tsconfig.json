@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "target": "ES2024", "module": "NodeNext", "strict": true, "noEmit": true,
+    "types": ["node"], "allowJs": true, "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true, "exactOptionalPropertyTypes": true, "noUncheckedIndexedAccess": true
+  },
+  "include": ["consumer.ts", "../../../examples/typed-plugin/index.ts"]
+}

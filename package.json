@@ -4,16 +4,50 @@
   "author": "TimeRainStarSky, Yoimiya-Kokomi, Le-niao",
   "description": "Bot",
   "main": "app.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./lib/*.js": {
+      "types": "./dist/lib/*.d.ts",
+      "default": "./lib/*.js"
+    },
+    "./plugins/*.js": {
+      "types": "./dist/plugins/*.d.ts",
+      "default": "./plugins/*.js"
+    },
+    "./renderers/*.js": {
+      "types": "./dist/renderers/*.d.ts",
+      "default": "./renderers/*.js"
+    },
+    "./*": "./*"
+  },
   "type": "module",
+  "engines": {
+    "node": ">=24.6.0"
+  },
   "scripts": {
     "app": "node .",
     "dev": "node . dev",
-    "web": "node lib/tools/web.js",
+    "web": "node --import ./src/host.ts lib/tools/web.js",
     "start": "pm2 start config/pm2.yaml",
     "stop": "pm2 stop config/pm2.yaml",
     "restart": "pm2 restart config/pm2.yaml",
     "log": "pm2 log --lines 100",
-    "lint": "git ls-files '*.js'|xargs prettier --write --list-different"
+    "lint": "git ls-files '*.js'|xargs prettier --write --list-different",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --pretty false",
+    "build:types": "tsc -p tsconfig.types.json",
+    "test:types": "npm run build && tsc -p tests && tsc -p tests/types/project && tsc -p tests/types/generated && node --test tests/types/package.test.ts",
+    "audit:bridges": "node scripts/check-bridges.ts",
+    "test:unit": "node --test tests/unit/*.test.ts",
+    "test:compat": "node --test tests/compat/*.test.ts",
+    "test:integration": "node --test tests/integration/*.test.ts",
+    "bench:migration": "node --test tests/performance/sample.test.ts",
+    "test": "npm run test:unit && node --test tests/compat/*.test.ts tests/integration/*.test.ts",
+    "check": "npm run test:types && npm run typecheck && npm run audit:bridges && npm test"
   },
   "dependencies": {
     "art-template": "4.13.2",
@@ -46,6 +80,12 @@
     "yaml": "^2.9.1"
   },
   "devDependencies": {
+    "@types/compression": "^1.8.1",
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.12.2",
+    "@types/node-schedule": "^2.1.8",
+    "@types/ws": "^8.18.1",
+    "typescript": "6.0.3",
     "prettier": "^3.9.10"
   },
   "imports": {

@@ -1,0 +1,83 @@
+name: Build and publish runtime
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: "true"
+      npm_config_registry: https://registry.npmjs.org/
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.6.0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.3.0
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: npm run check
+      - if: runner.os == 'Linux' && github.event_name != 'pull_request'
+        run: |
+          node scripts/release.ts "$RUNNER_TEMP/runtime"
+          tar -czf "$RUNNER_TEMP/runtime.tar.gz" -C "$RUNNER_TEMP/runtime" .
+      - if: runner.os == 'Linux' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: runtime
+          path: ${{ runner.temp }}/runtime.tar.gz
+          if-no-files-found: error
+
+  publish:
+    needs: verify
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-dist
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+      - uses: actions/download-artifact@v4
+        with:
+          name: runtime
+          path: ${{ runner.temp }}/artifact
+      - name: Update dist branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          tip=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          if [[ "$tip" != "$GITHUB_SHA" ]]; then exit 0; fi
+          prior=$(git ls-remote origin refs/heads/dist)
+          parents=()
+          if [[ -n "$prior" ]]; then
+            git fetch --no-tags --depth=1 origin refs/heads/dist
+            parents=(-p "$(git rev-parse FETCH_HEAD)")
+          fi
+          mkdir "$RUNNER_TEMP/runtime"
+          tar -xzf "$RUNNER_TEMP/artifact/runtime.tar.gz" -C "$RUNNER_TEMP/runtime"
+          export GIT_INDEX_FILE="$RUNNER_TEMP/release.index"
+          git --work-tree="$RUNNER_TEMP/runtime" add --all --force -- .
+          tree=$(git write-tree)
+          if [[ -n "$prior" && "$tree" == "$(git rev-parse 'FETCH_HEAD^{tree}')" ]]; then exit 0; fi
+          commit=$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit-tree "$tree" "${parents[@]}" -m "Build $GITHUB_SHA")
+          git push origin "$commit:refs/heads/dist"

@@ -1,6 +1,6 @@
 <div align="center">
 
-# TRSS-Yunzai
+# TRSS-Yunzai-TS
 
 Yunzai 应用端，支持多账号，支持协议端：OneBotv11、ComWeChat、GSUIDCore、ICQQ、QQBot、QQ频道、微信、KOOK、Telegram、Discord、OPQBot、Lagrange
 
@@ -11,7 +11,19 @@ Yunzai 应用端，支持多账号，支持协议端：OneBotv11、ComWeChat、G
 </div>
 
 - 基于 [Miao-Yunzai](../../../../yoimiya-kokomi/Miao-Yunzai)
-- 开发文档：[docs 分支](../../tree/docs)
+- [插件开发与示例](examples/README.md)
+
+这是 TRSS-Yunzai 3.1.3 的 TypeScript 版本。运行需要 **Node.js 24.6.0 或以上版本**、pnpm 和 Redis 或 Valkey。已有 JS 插件可以继续使用原路径。
+
+| 目录或入口 | 用途 |
+| --- | --- |
+| `src/` | 框架唯一业务源码，包括内置插件和渲染器；开发分支的 `app.js` 直接加载 `src/app.ts`，不需要先编译。 |
+| `dist/` | `npm run build` 生成的 ESM JavaScript 和 `.d.ts`。`dist` **发布分支**已带这些文件，启动不需要开发工具或 `src/`。 |
+| `lib/`、`plugins/`、`renderers/` | 原路径不变。内置模块旧 JS 只包含兼容说明和转发语句；第三方插件、配置、资源仍放在原位置。 |
+
+**部署选 `dist`，开发选 `main`。** 两个分支都从项目根运行 `node .`。部署请取整个分支，不要只复制名为 `dist/` 的子目录。GitHub Actions 在 Ubuntu 和 Windows 上验证 `main`，两者均通过后才更新发布分支。部署分支没有测试或构建命令。
+
+从已有实例升级时，先停写，备份 `config/config/`、`data/`、插件和资源，以及 Redis/Valkey 数据。在新目录用副本验证账号、插件和截图，再替换原实例；不要让新旧实例同时使用同一账户或可写数据库。回退时恢复匹配的旧代码、依赖和备份，不需要把旧插件转换为 TS。
 
 ## TRSS-Yunzai 后续计划
 
@@ -24,7 +36,7 @@ Yunzai 应用端，支持多账号，支持协议端：OneBotv11、ComWeChat、G
 
 ## 安装教程
 
-<details><summary>脚本安装</summary>
+<details><summary>上游脚本安装（不安装此 fork）</summary>
 
 - [🌌 TRSS](https://TRSS.me)
 - [🔼 Vercel](https://TRSS-Script.Vercel.app)
@@ -36,30 +48,22 @@ Yunzai 应用端，支持多账号，支持协议端：OneBotv11、ComWeChat、G
 <details><summary>手动安装</summary>
 
 > 环境准备：Windows/Linux/MacOS/Android  
-> [Node.js(>=v23.11)](https://nodejs.org), [Valkey](https://valkey.io), [Git](https://git-scm.com), [Chrome(可选)](https://google.cn/chrome)
+> [Node.js](https://nodejs.org)、[Valkey](https://valkey.io) 或 Redis、[Git](https://git-scm.com)。使用 Puppeteer 截图时还需要兼容的浏览器。保留 pnpm 默认的链接解析，不要设置 `--preserve-symlinks`。
 
 1. Git Clone 项目
 
 ```sh
-git clone --depth 1 https://git.trss.me/Yunzai
+git clone --branch dist --single-branch https://github.com/KaguyaJs/TRSS-Yunzai-TS.git Yunzai
 ```
 
-<details><summary>若无法访问，请根据网络情况选择镜像源</summary>
-
-```sh
-git clone --depth 1 https://github.com/TimeRainStarSky/Yunzai
-git clone --depth 1 https://gitee.com/TimeRainStarSky/Yunzai
-git clone --depth 1 https://gitcode.com/TimeRainStarSky/Yunzai
-```
-
-</details>
+要修改框架源码，请把命令中的 `--branch dist` 改为 `--branch main`。上游镜像和脚本默认安装的是原项目。
 
 2. 安装 [pnpm](https://pnpm.io/zh/installation) 和依赖
 
 ```sh
 cd Yunzai
-npm i -g pnpm
-pnpm i
+npm i -g pnpm@11.3.0
+pnpm install --frozen-lockfile
 ```
 
 3. 前台运行
@@ -88,7 +92,7 @@ pnpm pm2 startup
 
 </details>
 
-<details><summary>Docker 安装</summary>
+<details><summary>上游 Docker 安装（默认使用原项目）</summary>
 
 ```sh
 bash <(curl -L https://git.trss.me/Yunzai/raw/main/lib/tools/docker.sh)
@@ -134,7 +138,7 @@ bash <(curl -L https://raw.gitcode.com/TimeRainStarSky/Yunzai/raw/main/lib/tools
 
 </details>
 
-<details><summary>Windows 安装程序</summary>
+<details><summary>上游 Windows 安装程序</summary>
 
 - [🐱 GitHub](https://GitHub.com/TimeRainStarSky/Yunzai-Windows-Installer/releases)
 - [🇬 GitCode](https://GitCode.com/TimeRainStarSky/Yunzai-Windows-Installer/releases)
@@ -259,10 +263,11 @@ ws://localhost:2536/GSUIDCore
 
 3. 设置主人：发送 `#设置主人`，日志获取验证码并发送
 
-## 开发文档
+## 开发
 
-- [类型库](https://github.com/KaguyaJs/TRSS-Yunzai-Types)
-- [oicq](https://oicqjs.github.io/oicq)
+- **写插件：** 从 `trss-yunzai` 导入 `Plugin`、`Bot`、`segment` 等。参见[示例与类型提示设置](examples/README.md)。
+- **改框架：** 在 `main` 直接编辑 `src/`。`node app.js` 运行源码；`npm run build` 生成 JS 和声明；只需要编辑器提示可用 `npm run build:types`。
+- **验证改动：** 完整克隆 `main` 并安装开发依赖后运行 `npm run check`。兼容性测试要读取上游 3.1.3 的 Git 提交，浅克隆可能不含该对象。要检查发布包，构建后执行 `node scripts/release.ts ./release-preview`，目标目录须不存在。
 
 ## 班级群(¿
 

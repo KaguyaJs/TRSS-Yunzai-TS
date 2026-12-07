@@ -9,5 +9,8 @@
 /renderers/*/config.yaml
 /resources
 /dump.rdb
-/pnpm-lock.yaml
 /*.sh
+/types/generated/
+/coverage/
+/dist/
+!/plugins/example

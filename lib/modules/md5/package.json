@@ -1,5 +1,6 @@
 {
   "name": "md5",
   "type": "module",
+  "types": "../../../dist/lib/modules/md5/index.d.ts",
   "main": "index.js"
 }
